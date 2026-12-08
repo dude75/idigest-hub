@@ -145,6 +145,8 @@ Under `{DATA_DIR}` (default `./data`):
 | `uploads/{audio_id}/` | Uploaded audio (**local backend only**) |
 | `tmp/` | Ephemeral import/ffmpeg and S3 worker staging; `tmp/cache/yt-dlp` is yt-dlp cache (safe to wipe while stopped; YouTube may require cookies again) |
 
+The hub Docker image ships **Deno** on `PATH` and installs **`yt-dlp[default]`** (includes `yt-dlp-ejs`) so YouTube URL import can solve player JS challenges. Rebuild the image after bumping `requirements.txt`. Bare-metal dev: `pip install -r requirements.txt` and install [Deno](https://deno.com) 2.3+ on `PATH`.
+
 Compose sets `TMPDIR=/data/tmp` so the process does not grow the container writable layer.
 
 With **`STORAGE_BACKEND=s3`**, audio lives in the configured bucket (server-side encryption). The hub downloads to `{DATA_DIR}/tmp` when streaming to transcribe workers — worker API is unchanged.

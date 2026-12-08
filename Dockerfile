@@ -6,8 +6,11 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi \
 
 FROM python:3.12-slim
 
+# YouTube import: yt-dlp EJS challenge solving (see yt-dlp wiki/EJS).
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
+
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends ca-certificates ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

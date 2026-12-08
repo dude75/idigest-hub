@@ -145,6 +145,8 @@ Hub сам эти заголовки не выставляет — настра�
 | `uploads/{audio_id}/` | Загруженное audio (**только local backend**) |
 | `tmp/` | Временные файлы import/ffmpeg и worker S3 staging; `tmp/cache/yt-dlp` — кэш yt-dlp (можно удалить при остановленном hub, YouTube может снова потребовать cookies) |
 
+В Docker-образе hub есть **Deno** в `PATH` и пакет **`yt-dlp[default]`** (включая `yt-dlp-ejs`) для решения JS-challenge YouTube при импорте по URL. После смены `requirements.txt` пересоберите образ. На bare-metal для разработки: `pip install -r requirements.txt` и [Deno](https://deno.com) 2.3+ в `PATH`.
+
 Compose задаёт `TMPDIR=/data/tmp`, чтобы процесс не писал во writable layer контейнера.
 
 При **`STORAGE_BACKEND=s3`** audio в настроенном bucket (server-side encryption). Hub скачивает во `{DATA_DIR}/tmp` при отправке на transcribe-воркер — API воркера не меняется.
