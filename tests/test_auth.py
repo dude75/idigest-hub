@@ -183,10 +183,12 @@ def test_password_change_revokes_other_sessions_and_tokens(client):
     assert changed.status_code == 200, changed.text
     assert client.get("/api/v1/me").status_code == 200
 
+    client.cookies.clear()
     stale_session = client.get("/api/v1/me", cookies={"hub_session": old_cookie})
     assert stale_session.status_code == 401
     assert err_code(stale_session) == "unauthorized"
 
+    client.cookies.clear()
     stale_token = client.get("/api/v1/me", headers={"Authorization": f"Bearer {api_token}"})
     assert stale_token.status_code == 401
     assert err_code(stale_token) == "unauthorized"
