@@ -23,7 +23,10 @@ ENV PATH="/opt/venv/bin:$PATH" \
     DATA_DIR=/data \
     TMPDIR=/data/tmp \
     DATABASE_URL=sqlite:////data/hub.db \
-    LOG_DIR=/data/logs
+    LOG_DIR=/data/logs \
+    PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ \
+    PIP_EXTRA_INDEX_URL="https://mirror.yandex.ru/pypi/web/simple/ https://pypi.tuna.tsinghua.edu.cn/simple https://repo.huaweicloud.com/repository/pypi/simple" \
+    PIP_TRUSTED_HOST="mirrors.aliyun.com mirror.yandex.ru pypi.tuna.tsinghua.edu.cn repo.huaweicloud.com"
 
 RUN python3 -m venv /opt/venv \
     && pip install --no-cache-dir -U pip
