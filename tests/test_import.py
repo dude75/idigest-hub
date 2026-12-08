@@ -309,8 +309,104 @@ def test_import_audio_bitrate_settings():
     assert normalize_import_audio_bitrate_kbps(128) == 128
     assert normalize_import_audio_bitrate_kbps(0) == 0
     assert normalize_import_audio_bitrate_kbps(999) == 320
-    assert _audio_format_selector(128) == "bestaudio[abr<=128]/bestaudio/best"
-    assert _audio_format_selector(0) == "bestaudio/best"
+    assert _audio_format_selector(128) == "ba[abr<=128]/ba/b"
+    assert _audio_format_selector(0) == "ba/b"
+
+
+def test_youtube_client_attempts_skip_cookie_incompatible_clients(tmp_path):
+    from app.services.url_import import _youtube_client_attempts
+
+    cookies = tmp_path / "cookies.txt"
+    cookies.write_text("# Netscape HTTP Cookie File\n")
+
+    plain = _youtube_client_attempts("youtube.com")
+    assert plain[0] == ["default"]
+    assert ["android"] in plain
+    assert ["ios"] in plain
+
+    with_cookies = _youtube_client_attempts("youtube.com", cookies_path=str(cookies))
+    assert ["default"] in with_cookies
+    assert ["web"] in with_cookies
+    assert all("android" not in clients and "ios" not in clients for clients in with_cookies)
+    assert _youtube_client_attempts("rutube.ru") == (None,)
+
+
+def test_format_unavailable_retries_next_youtube_client(monkeypatch):
+    import sys
+    import types
+
+    from app.services.url_import import _run_ytdl
+
+    monkeypatch.setattr("app.services.url_import._clear_ytdl_cache", lambda: None)
+    calls: list[list[str] | None] = []
+
+    class DownloadError(Exception):
+        pass
+
+    class ExtractorError(Exception):
+        pass
+
+    class DownloadCancelled(Exception):
+        pass
+
+    class FakeYDL:
+        def __init__(self, opts):
+            self.opts = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def extract_info(self, url, download=False):
+            clients = (self.opts.get("extractor_args") or {}).get("youtube", {}).get("player_client")
+            calls.append(clients)
+            if clients == ["default"]:
+                raise DownloadError(
+                    "ERROR: [youtube] abc: Requested format is not available. "
+                    "Use --list-formats for a list of available formats"
+                )
+            return {"id": "abc"}
+
+        def close(self):
+            return None
+
+    fake_utils = types.ModuleType("yt_dlp.utils")
+    fake_utils.DownloadError = DownloadError
+    fake_utils.ExtractorError = ExtractorError
+    fake_utils.DownloadCancelled = DownloadCancelled
+    fake_ydl = types.ModuleType("yt_dlp")
+    fake_ydl.YoutubeDL = FakeYDL
+    fake_ydl.utils = fake_utils
+    monkeypatch.setitem(sys.modules, "yt_dlp", fake_ydl)
+    monkeypatch.setitem(sys.modules, "yt_dlp.utils", fake_utils)
+
+    info = _run_ytdl(
+        "https://www.youtube.com/watch?v=abc",
+        host="youtube.com",
+        proxy=None,
+        cookies_path=None,
+        max_audio_bitrate_kbps=128,
+        download=True,
+        outtmpl="/tmp/unused.%(ext)s",
+    )
+    assert info["id"] == "abc"
+    assert calls[0] == ["default"]
+    assert calls[1] == ["default", "web_embedded"]
+
+
+def test_ydl_opts_sorts_audio_by_language(tmp_path):
+    from app.services.url_import import _ydl_opts
+
+    opts = _ydl_opts(
+        None,
+        max_audio_bitrate_kbps=128,
+        outtmpl=str(tmp_path / "clip.%(ext)s"),
+        download=True,
+    )
+    assert opts["format"] == "ba[abr<=128]/ba/b"
+    assert opts["format_sort"] == ["lang", "quality", "abr"]
 
 
 def test_import_max_concurrent_settings():

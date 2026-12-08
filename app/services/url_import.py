@@ -35,14 +35,18 @@ ProgressCallback = Callable[[str, dict[str, Any]], None]
 _ERROR_DETAIL_MAX_LEN = 500
 _DNS_RESOLUTION_TIMEOUT_SEC = 5.0
 
-# YouTube player clients to try when android returns HTTP 403.
+# YouTube player clients. `default` is yt-dlp's maintained set. Later clients are
+# tried when the current one returns HTTP 403 or no downloadable format.
+# android/ios are omitted when cookies are set: yt-dlp skips those clients then.
 _YOUTUBE_CLIENT_FALLBACKS: tuple[list[str], ...] = (
-    ["android"],
+    ["default"],
     ["default", "web_embedded"],
+    ["android"],
     ["ios"],
     ["web"],
     ["mweb"],
 )
+_YOUTUBE_CLIENTS_INCOMPATIBLE_WITH_COOKIES = frozenset({"android", "ios"})
 
 
 @dataclass
@@ -76,6 +80,37 @@ def _is_youtube_host(host: str) -> bool:
 def _is_403_error(exc: BaseException) -> bool:
     msg = str(exc).lower()
     return "403" in msg or "forbidden" in msg
+
+
+def _is_format_unavailable(exc: BaseException) -> bool:
+    msg = str(exc).lower()
+    return (
+        "requested format is not available" in msg
+        or "only images are available" in msg
+        or "no video formats found" in msg
+    )
+
+
+def _retry_youtube_client(
+    exc: BaseException,
+    *,
+    host: str,
+    clients: list[str] | None,
+    index: int,
+    attempt_count: int,
+) -> bool:
+    """True when another player client might still have a downloadable format."""
+    if index + 1 >= attempt_count:
+        return False
+    if not (_is_403_error(exc) or _is_format_unavailable(exc)):
+        return False
+    log.warning(
+        "yt-dlp retry host=%s client=%s detail=%s; trying next client",
+        host,
+        clients,
+        _error_detail(exc),
+    )
+    return True
 
 
 def _clear_ytdl_cache() -> None:
@@ -148,9 +183,14 @@ def _raise_ydl_error(
 
 
 def _audio_format_selector(max_bitrate_kbps: int) -> str:
+    """Audio-only under the cap, then any audio-only, then a combined file.
+
+    Each `/` is the next choice when the previous selector matches nothing.
+    Storyboard-only lists match none of these; the caller tries the next client.
+    """
     if max_bitrate_kbps > 0:
-        return f"bestaudio[abr<={max_bitrate_kbps}]/bestaudio/best"
-    return "bestaudio/best"
+        return f"ba[abr<={max_bitrate_kbps}]/ba/b"
+    return "ba/b"
 
 
 _IMPORT_AUDIO_SUFFIXES = frozenset({".mp3", ".m4a", ".opus", ".ogg", ".wav", ".webm", ".mp4", ".mkv", ".aac"})
@@ -392,6 +432,8 @@ def _ydl_opts(
     if outtmpl:
         opts["outtmpl"] = outtmpl
         opts["format"] = _audio_format_selector(max_audio_bitrate_kbps)
+        # Prefer the original language inside a rung, then quality, then bitrate.
+        opts["format_sort"] = ["lang", "quality", "abr"]
         quality = (
             str(max_audio_bitrate_kbps)
             if max_audio_bitrate_kbps > 0
@@ -438,10 +480,23 @@ def _extract_info_with_cancel(
                     raise UrlImportError("canceled")
 
 
-def _youtube_client_attempts(host: str) -> tuple[list[str] | None, ...]:
+def _youtube_client_attempts(
+    host: str,
+    *,
+    cookies_path: str | None = None,
+) -> tuple[list[str] | None, ...]:
     if not _is_youtube_host(host):
         return (None,)
-    return _YOUTUBE_CLIENT_FALLBACKS
+    if not _cookies_file(cookies_path):
+        return _YOUTUBE_CLIENT_FALLBACKS
+    filtered: list[list[str]] = []
+    for clients in _YOUTUBE_CLIENT_FALLBACKS:
+        kept = [client for client in clients if client not in _YOUTUBE_CLIENTS_INCOMPATIBLE_WITH_COOKIES]
+        if kept and kept not in filtered:
+            filtered.append(kept)
+    if not filtered:
+        return (["default"],)
+    return tuple(filtered)
 
 
 def _run_ytdl(
@@ -459,7 +514,7 @@ def _run_ytdl(
     import yt_dlp
     from yt_dlp.utils import DownloadCancelled, DownloadError, ExtractorError
 
-    attempts = _youtube_client_attempts(host)
+    attempts = _youtube_client_attempts(host, cookies_path=cookies_path)
     last_exc: BaseException | None = None
     cleared_cache = False
     clients_tried: list[list[str] | None] = []
@@ -504,13 +559,13 @@ def _run_ytdl(
                     "payload_too_large",
                     meta={"host": host, "reason": "max_filesize", "error_detail": _error_detail(exc)},
                 ) from exc
-            if _is_403_error(exc) and index + 1 < len(attempts):
-                log.warning(
-                    "yt-dlp blocked host=%s client=%s detail=%s; trying next client",
-                    host,
-                    clients,
-                    _error_detail(exc),
-                )
+            if _retry_youtube_client(
+                exc,
+                host=host,
+                clients=clients,
+                index=index,
+                attempt_count=len(attempts),
+            ):
                 continue
             if isinstance(exc, ExtractorError):
                 msg = str(exc).lower()
@@ -549,13 +604,13 @@ def _run_ytdl(
                     "payload_too_large",
                     meta={"host": host, "reason": "max_filesize", "error_detail": _error_detail(exc)},
                 ) from exc
-            if _is_403_error(exc) and index + 1 < len(attempts):
-                log.warning(
-                    "yt-dlp blocked host=%s client=%s detail=%s; trying next client",
-                    host,
-                    clients,
-                    _error_detail(exc),
-                )
+            if _retry_youtube_client(
+                exc,
+                host=host,
+                clients=clients,
+                index=index,
+                attempt_count=len(attempts),
+            ):
                 continue
             _raise_ydl_error(
                 exc,
