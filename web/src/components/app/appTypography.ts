@@ -195,10 +195,14 @@ export const appIngestFootAction = 'text-sm font-medium'
 /** Share panel surface (uses --share-panel-bg on :root). */
 export const appSharePanelSurface = 'bg-[var(--share-panel-bg)]'
 
+const ingestStudioCardSurface =
+  'ingest-studio-card gap-0 rounded-2xl border border-[var(--line)] bg-card px-[1.35rem] pb-[1.35rem] pt-5 shadow-sm'
+
 /** Ingest studio card shell (class `ingest-studio-card` kept for descendant CSS hooks). */
-export const ingestStudioCardChrome = cn(
-  'ingest-studio-card flex flex-col gap-0 rounded-2xl border border-[var(--line)] bg-card px-[1.35rem] pb-[1.35rem] pt-5 shadow-sm',
-)
+export const ingestStudioCardChrome = cn(ingestStudioCardSurface, 'flex flex-col')
+
+/** Link / file / recording cards: grid so subgrid can line up heads across the row. */
+export const ingestStudioIngestCardChrome = cn(ingestStudioCardSurface, 'grid')
 
 /** Public / org link list rows (keep `public-link-row` for embedded task-list borders). */
 export const publicLinkRow = cn('public-link-row flex flex-col gap-[0.45rem]')

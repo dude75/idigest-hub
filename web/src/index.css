@@ -689,6 +689,19 @@ a.brand:hover,
 .ingest-studio-grid > .ingest-studio-card {
   min-height: 100%;
 }
+.ingest-studio-grid > .ingest-studio-card-ingest {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+}
+@supports not (grid-template-rows: subgrid) {
+  .ingest-studio-grid > .ingest-studio-card-ingest {
+    grid-row: auto;
+  }
+  .ingest-studio-card-hint {
+    min-height: calc(1.45em * 3);
+  }
+}
 @media (min-width: 640px) {
   .ingest-studio-grid {
     grid-template-columns: 1fr 1fr;
@@ -719,6 +732,9 @@ a.brand:hover,
   display: flex;
   gap: 0.85rem;
   align-items: flex-start;
+}
+.ingest-studio-card-head > div {
+  min-width: 0;
 }
 .ingest-studio-icon {
   display: flex;
@@ -886,6 +902,9 @@ a.brand:hover,
   gap: 0.5rem;
   margin-top: auto;
   padding-top: 1rem;
+}
+.ingest-studio-grid > .ingest-studio-card-ingest > .ingest-studio-card-foot {
+  margin-top: 0;
 }
 .ingest-studio-foot-action {
   justify-content: center;
