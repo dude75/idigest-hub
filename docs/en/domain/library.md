@@ -20,6 +20,10 @@ Invalid extension → `invalid_file`. Over limit → `payload_too_large`.
 
 On the library page, users can record in the browser (`MediaRecorder`): **WebM** in Chromium/Firefox, **M4A** when Safari exposes `audio/mp4`. The blob is uploaded via the same `POST /audios` path with form field **`from_microphone=true`**; the hub runs the same **ffmpeg → MP3** extract as video upload and stores **`original.mp3`**. The server auto-tags the new audio with **`mic`** (see [ingest source tags](#ingest-source-tags-automatic)). Switching the input device mid-session restarts capture (prior audio in that session is discarded).
 
+#### Web UI: record meeting / tab audio
+
+The same ingest card can capture audio from a shared tab or window (`getDisplayMedia({ video: true, audio: true })`), optionally mix the microphone, and upload with **`from_microphone=true`** and **`from_tab_capture=true`** (tag **`tab-rec`**). Display **audio** is currently returned by Chromium desktop browsers (Chrome, Edge). Safari and Firefox can open the share dialog but typically return video only. The UI uses a browser heuristic and warns when tab audio is unlikely; the check is not exact.
+
 ### Endpoints
 
 | Method | Path | Access |

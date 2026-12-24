@@ -36,6 +36,7 @@ import {
 import { isVideoUploadFilename, UPLOAD_FILE_ACCEPT } from '../uploadFormats'
 import type { Audio, Task } from '../types'
 import { showError } from '../util'
+import { meetingRecordHintKey } from '../util/displayCaptureSupport'
 import {
   captureMeetingNeedsPin,
   ingestLinkUrlLooksInvalid,
@@ -542,7 +543,7 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
                     right={{
                       icon: MonitorUp,
                       label: t('library.recordMeetingShort'),
-                      ariaLabel: t('library.recordMeeting'),
+                      ariaLabel: t(meetingRecordHintKey()),
                       onClick: () => setMeetingRecordOpen(true),
                     }}
                   />
@@ -692,14 +693,14 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
                 <MicIcon className="size-4" aria-hidden="true" />
               </Button>
             </AppHoverHint>
-            <AppHoverHint content={t('library.recordMeeting')}>
+            <AppHoverHint content={t(meetingRecordHintKey())}>
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
                 className="shrink-0"
                 disabled={busy}
-                aria-label={t('library.recordMeeting')}
+                aria-label={t(meetingRecordHintKey())}
                 onClick={() => setMeetingRecordOpen(true)}
               >
                 <MonitorUp className="size-4" aria-hidden="true" />

@@ -27,6 +27,7 @@ import {
   stopDisplayVideoTracks,
   type AudioMixSession,
 } from '../util/audioStreamMix'
+import { detectDisplayAudioCaptureSupport } from '../util/displayCaptureSupport'
 import { showError } from '../util'
 
 type Props = {
@@ -43,6 +44,7 @@ function formatDuration(sec: number): string {
 
 export function MeetingCaptureRecordModal({ onClose, onSave, busy }: Props) {
   const { t } = useTranslation()
+  const audioSupport = detectDisplayAudioCaptureSupport()
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
   const [deviceId, setDeviceId] = useState('default')
   const [includeMic, setIncludeMic] = useState(true)
@@ -202,6 +204,13 @@ export function MeetingCaptureRecordModal({ onClose, onSave, busy }: Props) {
         const hasDisplayAudio = displayStream.getAudioTracks().length > 0
         setNoTabAudio(!hasDisplayAudio)
 
+        if (!hasDisplayAudio && audioSupport !== 'likely') {
+          showError(new Error(t('library.recordMeetingBrowserNoAudio')))
+          setStarting(false)
+          await releaseCapture({ discardChunks: true })
+          return
+        }
+
         let micStream: MediaStream | null = null
         if (opts.withMic) {
           const audioConstraints: MediaTrackConstraints =
@@ -261,7 +270,7 @@ export function MeetingCaptureRecordModal({ onClose, onSave, busy }: Props) {
         onClose()
       }
     },
-    [attachShareEndedHandlers, onClose, releaseCapture, startDurationTimer, t],
+    [attachShareEndedHandlers, audioSupport, onClose, releaseCapture, startDurationTimer, t],
   )
 
   useEffect(() => {
@@ -454,14 +463,29 @@ export function MeetingCaptureRecordModal({ onClose, onSave, busy }: Props) {
         {awaitingShare ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-4 py-8 shadow-xs">
             <MonitorUp className={cn('size-10', appMuted)} aria-hidden />
-            <p className="max-w-sm text-center text-sm text-muted-foreground">{t('library.recordMeetingPickHint')}</p>
-            <Button
-              type="button"
-              disabled={busy || saving}
-              onClick={() => void startCapture({ selectedDeviceId: deviceId, withMic: includeMic })}
-            >
-              {t('library.recordMeetingPick')}
-            </Button>
+            {audioSupport !== 'likely' ? (
+              <p className="max-w-sm rounded-lg border border-amber-200/90 bg-amber-50 px-3 py-2 text-center text-sm text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200">
+                {audioSupport === 'unavailable'
+                  ? t('library.recordMeetingUnsupported')
+                  : t('library.recordMeetingBrowserLimited')}
+              </p>
+            ) : null}
+            {audioSupport === 'unavailable' ? null : (
+              <p className="max-w-sm text-center text-sm text-muted-foreground">
+                {audioSupport === 'likely'
+                  ? t('library.recordMeetingPickHint')
+                  : t('library.recordMeetingPickHintLimited')}
+              </p>
+            )}
+            {audioSupport === 'unavailable' ? null : (
+              <Button
+                type="button"
+                disabled={busy || saving}
+                onClick={() => void startCapture({ selectedDeviceId: deviceId, withMic: includeMic })}
+              >
+                {t('library.recordMeetingPick')}
+              </Button>
+            )}
           </div>
         ) : (
           <div

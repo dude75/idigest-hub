@@ -14,6 +14,7 @@ import { loadIngestExtraTags, saveIngestExtraTags } from '../ingestExtraTags'
 import { UPLOAD_FILE_ACCEPT } from '../uploadFormats'
 import { uploadLibraryFile } from '../util/libraryFileUpload'
 import { uploadMicrophoneRecording } from '../util/microphoneUpload'
+import { meetingRecordHintKey } from '../util/displayCaptureSupport'
 import { showError } from '../util'
 import { Button } from '@/components/ui/button'
 
@@ -117,14 +118,14 @@ export function GlobalMicRecordAccess() {
                   <MicIcon className="size-4" aria-hidden="true" />
                 </Button>
               </AppHoverHint>
-              <AppHoverHint content={t('library.recordMeeting')}>
+              <AppHoverHint content={t(meetingRecordHintKey())}>
                 <Button
                   type="button"
                   variant="outline"
                   size="icon"
                   className="shrink-0 bg-card text-sky-600/85 shadow-xs hover:text-sky-700"
                   disabled={busy}
-                  aria-label={t('library.recordMeeting')}
+                  aria-label={t(meetingRecordHintKey())}
                   onClick={() => setMeetingOpen(true)}
                 >
                   <MonitorUp className="size-4" aria-hidden="true" />
