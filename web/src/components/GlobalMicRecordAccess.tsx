@@ -1,5 +1,5 @@
-import { useLayoutEffect, useState } from 'react'
-import { MicIcon, MonitorUp } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { MicIcon, MonitorUp, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
@@ -11,6 +11,8 @@ import { MicrophoneRecordModal } from './MicrophoneRecordModal'
 import { AppHoverHint } from './app/AppHoverHint'
 import { TelegramIcon } from './TelegramIcon'
 import { loadIngestExtraTags, saveIngestExtraTags } from '../ingestExtraTags'
+import { UPLOAD_FILE_ACCEPT } from '../uploadFormats'
+import { uploadLibraryFile } from '../util/libraryFileUpload'
 import { uploadMicrophoneRecording } from '../util/microphoneUpload'
 import { showError } from '../util'
 import { Button } from '@/components/ui/button'
@@ -24,6 +26,7 @@ export function GlobalMicRecordAccess() {
   const [open, setOpen] = useState(false)
   const [meetingOpen, setMeetingOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const showMicButton = Boolean(me?.org) && (me?.user.shell_show_mic ?? true)
   const showTelegramLink = shellShowsTelegramPrompt(me, status)
   const showShellActions = showMicButton || showTelegramLink
@@ -53,6 +56,23 @@ export function GlobalMicRecordAccess() {
       window.removeEventListener('resize', sync)
     }
   }, [showShellActions])
+
+  async function uploadFromFile(file: File) {
+    setBusy(true)
+    try {
+      await uploadLibraryFile(
+        file,
+        nav,
+        { clearExtraTags: () => saveIngestExtraTags('file', []) },
+        me,
+        loadIngestExtraTags('file'),
+      )
+    } catch (e) {
+      showError(e)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function uploadFromMic(file: File, opts?: { tabCapture?: boolean }) {
     setBusy(true)
@@ -110,6 +130,32 @@ export function GlobalMicRecordAccess() {
                   <MonitorUp className="size-4" aria-hidden="true" />
                 </Button>
               </AppHoverHint>
+              <AppHoverHint content={t('library.uploadFormatsHint')}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0 bg-card text-violet-600/85 shadow-xs hover:text-violet-700"
+                  disabled={busy}
+                  aria-label={t('library.chooseFile')}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="size-4" aria-hidden="true" />
+                </Button>
+              </AppHoverHint>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={UPLOAD_FILE_ACCEPT}
+                disabled={busy}
+                className="profile-backup-file-input"
+                aria-label={t('library.chooseFile')}
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) void uploadFromFile(f)
+                  e.target.value = ''
+                }}
+              />
             </>
           ) : null}
           {showTelegramLink ? (
