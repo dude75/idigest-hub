@@ -408,6 +408,15 @@ def test_ydl_opts_sorts_audio_by_language(tmp_path):
     assert opts["format"] == "ba[abr<=128]/ba/b"
     assert opts["format_sort"] == ["lang", "quality", "abr"]
 
+    probe_opts = _ydl_opts(
+        None,
+        max_audio_bitrate_kbps=128,
+        download=False,
+    )
+    assert probe_opts["skip_download"] is True
+    assert probe_opts["format"] == "ba[abr<=128]/ba/b"
+    assert "postprocessors" not in probe_opts
+
 
 def test_import_max_concurrent_settings():
     from app.services.import_platforms import normalize_import_max_concurrent

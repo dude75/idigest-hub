@@ -41,6 +41,9 @@ _DNS_RESOLUTION_TIMEOUT_SEC = 5.0
 _YOUTUBE_CLIENT_FALLBACKS: tuple[list[str], ...] = (
     ["default"],
     ["default", "web_embedded"],
+    # HLS-capable clients when SABR leaves android/ios/web with storyboards only.
+    ["tv_embedded"],
+    ["visionos"],
     ["android"],
     ["ios"],
     ["web"],
@@ -431,9 +434,13 @@ def _ydl_opts(
         opts["cookiefile"] = cookiefile
     if outtmpl:
         opts["outtmpl"] = outtmpl
+    # Probe (skip_download) and download both need an audio format; otherwise yt-dlp
+    # may accept metadata while no ba/*/b format exists for the chosen client.
+    if outtmpl or not download:
         opts["format"] = _audio_format_selector(max_audio_bitrate_kbps)
         # Prefer the original language inside a rung, then quality, then bitrate.
         opts["format_sort"] = ["lang", "quality", "abr"]
+    if outtmpl:
         quality = (
             str(max_audio_bitrate_kbps)
             if max_audio_bitrate_kbps > 0
