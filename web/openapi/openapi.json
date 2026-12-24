@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "idigest-hub",
-    "version": "0.2.3"
+    "version": "0.2.4"
   },
   "paths": {
     "/api/v1/health": {
@@ -9120,6 +9120,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -9157,6 +9158,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
