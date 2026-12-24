@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Link2, MicIcon, Upload } from 'lucide-react'
+import { AudioLines, Link2, MicIcon, MonitorUp, Upload } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { api, apiUpload, ApiError } from '../api'
 import type {
@@ -18,7 +18,9 @@ import { appFieldCaption, appIngestFootAction, appPanelTitle, ingestStudioCardCh
 import { IngestExtraTagsMultiSelect } from './IngestExtraTagsMultiSelect'
 import { IngestPipelinePanel } from './IngestPipelinePanel'
 import { IngestStudioIconHit } from './IngestStudioIconHit'
+import { IngestStudioSplitIconHit } from './IngestStudioSplitIconHit'
 import { IngestStudioLinkField } from './IngestStudioLinkField'
+import { MeetingCaptureRecordModal } from './MeetingCaptureRecordModal'
 import { MicrophoneRecordModal } from './MicrophoneRecordModal'
 import { appendIngestUserTagsToForm } from '../ingestUserTagsForm'
 import { useIngestExtraTagsSlot } from '../hooks/useIngestExtraTagsSlot'
@@ -73,6 +75,7 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
   const [capturePlatforms, setCapturePlatforms] = useState<SchemaCapturePlatformsResponse | null>(null)
   const [userTags, setUserTags] = useState<NonNullable<SchemaUserTagListResponse['items']>>([])
   const [recordOpen, setRecordOpen] = useState(false)
+  const [meetingRecordOpen, setMeetingRecordOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -331,29 +334,45 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
     />
   )
 
+  function uploadRecordedFile(file: File, opts?: { tabCapture?: boolean }) {
+    setBusy(true)
+    setUploadProgress({ name: file.name, percent: 0, phase: 'uploading', video: true })
+    void uploadMicrophoneRecording(
+      file,
+      nav,
+      {
+        onProgress: (p) => setUploadProgress({ ...p, video: true }),
+        clearExtraTags: micExtraTags.reset,
+        tabCapture: opts?.tabCapture,
+      },
+      me,
+      micExtraTags.tags,
+    )
+      .catch(showError)
+      .finally(() => {
+        setBusy(false)
+        setUploadProgress(null)
+      })
+  }
+
   const micModal = recordOpen ? (
     <MicrophoneRecordModal
       busy={busy}
       onClose={() => setRecordOpen(false)}
       onSave={(file) => {
         setRecordOpen(false)
-        setBusy(true)
-        setUploadProgress({ name: file.name, percent: 0, phase: 'uploading', video: true })
-        void uploadMicrophoneRecording(
-          file,
-          nav,
-          {
-            onProgress: (p) => setUploadProgress({ ...p, video: true }),
-            clearExtraTags: micExtraTags.reset,
-          },
-          me,
-          micExtraTags.tags,
-        )
-          .catch(showError)
-          .finally(() => {
-            setBusy(false)
-            setUploadProgress(null)
-          })
+        uploadRecordedFile(file)
+      }}
+    />
+  ) : null
+
+  const meetingModal = meetingRecordOpen ? (
+    <MeetingCaptureRecordModal
+      busy={busy}
+      onClose={() => setMeetingRecordOpen(false)}
+      onSave={(file) => {
+        setMeetingRecordOpen(false)
+        uploadRecordedFile(file, { tabCapture: true })
       }}
     />
   ) : null
@@ -500,7 +519,7 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
             >
               <div className="ingest-studio-card-head">
                 <span className="ingest-studio-icon ingest-studio-icon-soft" aria-hidden="true">
-                  <MicIcon className="size-5" strokeWidth={1.75} />
+                  <AudioLines className="size-5" strokeWidth={1.75} />
                 </span>
                 <div>
                   <h2 id="ingest-from-mic-title" className={appPanelTitle}>
@@ -511,12 +530,21 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
               </div>
               <div className="ingest-studio-card-body ingest-studio-card-body-grow ingest-studio-card-ingest-body">
                 <div className="ingest-studio-card-main-slot">
-                  <IngestStudioIconHit
+                  <IngestStudioSplitIconHit
                     className="ingest-studio-main-hit h-full w-full"
-                    icon={MicIcon}
                     disabled={busy}
-                    ariaLabel={t('library.recordMic')}
-                    onClick={() => setRecordOpen(true)}
+                    left={{
+                      icon: MicIcon,
+                      label: t('library.recordMicShort'),
+                      ariaLabel: t('library.recordMic'),
+                      onClick: () => setRecordOpen(true),
+                    }}
+                    right={{
+                      icon: MonitorUp,
+                      label: t('library.recordMeetingShort'),
+                      ariaLabel: t('library.recordMeeting'),
+                      onClick: () => setMeetingRecordOpen(true),
+                    }}
                   />
                 </div>
               </div>
@@ -528,16 +556,28 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
                   disabled={busy}
                   onChange={micExtraTags.setTags}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={cn('ingest-studio-foot-action ingest-studio-mic-btn w-full', appIngestFootAction)}
-                  disabled={busy}
-                  onClick={() => setRecordOpen(true)}
-                >
-                  <MicIcon className="size-4" aria-hidden="true" />
-                  {t('library.recordMic')}
-                </Button>
+                <div className="ingest-studio-mic-foot-actions">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={cn('ingest-studio-foot-action ingest-studio-mic-btn', appIngestFootAction)}
+                    disabled={busy}
+                    onClick={() => setRecordOpen(true)}
+                  >
+                    <MicIcon className="size-4" aria-hidden="true" />
+                    <span className="truncate">{t('library.recordMicShort')}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={cn('ingest-studio-foot-action', appIngestFootAction)}
+                    disabled={busy}
+                    onClick={() => setMeetingRecordOpen(true)}
+                  >
+                    <MonitorUp className="size-4" aria-hidden="true" />
+                    <span className="truncate">{t('library.recordMeetingShort')}</span>
+                  </Button>
+                </div>
               </div>
             </section>
           </div>
@@ -552,6 +592,7 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
           </section>
         </div>
         {micModal}
+        {meetingModal}
       </>
     )
   }
@@ -651,6 +692,19 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
                 <MicIcon className="size-4" aria-hidden="true" />
               </Button>
             </AppHoverHint>
+            <AppHoverHint content={t('library.recordMeeting')}>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="shrink-0"
+                disabled={busy}
+                aria-label={t('library.recordMeeting')}
+                onClick={() => setMeetingRecordOpen(true)}
+              >
+                <MonitorUp className="size-4" aria-hidden="true" />
+              </Button>
+            </AppHoverHint>
             <IngestExtraTagsMultiSelect
               catalog={userTags}
               selected={micExtraTags.tags}
@@ -662,6 +716,7 @@ export function IngestPanel({ layout = 'toolbar' }: IngestPanelProps) {
         </CardContent>
       </Card>
       {micModal}
+      {meetingModal}
     </>
   )
 }

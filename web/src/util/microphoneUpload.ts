@@ -7,6 +7,7 @@ import {
   pipelineShouldTranscribe,
   transcribeRequest,
 } from '../pipeline'
+import { TAB_CAPTURE_TAG } from '../constants/userTags'
 import { appendIngestUserTagsToForm } from '../ingestUserTagsForm'
 import { libraryPath } from '../routes'
 import type { Audio, Me, Task } from '../types'
@@ -22,6 +23,8 @@ type UploadMicOptions = {
   afterUpload?: (item: Audio) => void | Promise<void>
   /** Clears persisted extra tags for this mic ingest slot after a successful upload. */
   clearExtraTags?: () => void
+  /** Browser tab/window capture (getDisplayMedia); server tags `tab-rec` instead of `mic`. */
+  tabCapture?: boolean
 }
 
 export async function uploadMicrophoneRecording(
@@ -34,7 +37,12 @@ export async function uploadMicrophoneRecording(
   const pipeline = beginPipelineRun()
   const body = new FormData()
   body.append('file', file)
+  const tabCapture = Boolean(options?.tabCapture)
   body.append('from_microphone', 'true')
+  if (tabCapture) {
+    body.append('from_tab_capture', 'true')
+    body.append('ingest_source', TAB_CAPTURE_TAG)
+  }
   appendIngestUserTagsToForm(body, extraTags)
 
   const item = await apiUpload<Audio>('/audios', body, (loaded, total) => {

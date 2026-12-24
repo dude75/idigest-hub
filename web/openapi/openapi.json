@@ -9120,7 +9120,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -9128,6 +9127,16 @@
             "type": "boolean",
             "title": "From Microphone",
             "default": false
+          },
+          "from_tab_capture": {
+            "type": "boolean",
+            "title": "From Tab Capture",
+            "default": false
+          },
+          "ingest_source": {
+            "type": "string",
+            "title": "Ingest Source",
+            "default": ""
           },
           "user_tags": {
             "items": {
@@ -9148,7 +9157,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }

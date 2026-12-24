@@ -97,6 +97,8 @@ async def upload_audio(
     request: Request,
     file: UploadFile,
     from_microphone: bool = Form(False),
+    from_tab_capture: bool = Form(False),
+    ingest_source: str = Form(""),
     user_tags: list[str] = Form(default=[]),
     db: Session = Depends(get_session, scope="function"),
     ctx: AuthContext = Depends(require_auth),
@@ -118,7 +120,7 @@ async def upload_audio(
     audio_id = new_id()
     storage = get_storage()
     raw_name = file.filename or f"original{suffix}"
-    if is_video or from_microphone:
+    if is_video or from_microphone or from_tab_capture:
         try:
             storage_path, original_filename = await lh.store_upload_as_mp3(
                 file,
@@ -155,7 +157,14 @@ async def upload_audio(
     from app.services.source_tags import tag_audio_file_upload
     from app.services.user_tags import object_user_tags
 
-    tag_audio_file_upload(db, user_id=ctx.user.id, audio_id=audio_id, from_microphone=from_microphone)
+    tag_audio_file_upload(
+        db,
+        user_id=ctx.user.id,
+        audio_id=audio_id,
+        from_microphone=from_microphone,
+        from_tab_capture=from_tab_capture,
+        ingest_source=ingest_source,
+    )
     from app.services.ingest_user_tags import parse_ingest_user_tag_names
 
     try:

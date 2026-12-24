@@ -8,6 +8,9 @@ export const UPLOAD_TAG = 'upload'
 /** Auto-applied on server for microphone recorder uploads. Sync: app/services/source_tags.py */
 export const MIC_RECORDING_TAG = 'mic'
 
+/** Auto-applied for browser tab/window audio capture (getDisplayMedia). Sync: app/services/source_tags.py */
+export const TAB_CAPTURE_TAG = 'tab-rec'
+
 export function normalizeUserTagName(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ')
 }

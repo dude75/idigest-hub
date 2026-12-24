@@ -109,6 +109,7 @@ When **audio** is created, the hub **appends** one tag for the ingest source (ow
 | ------ | --- |
 | File upload (`POST /audios`, MCP upload) | `upload` |
 | Microphone (`from_microphone=true`) | `mic` |
+| Tab/window capture (`from_tab_capture=true`) | `tab-rec` |
 | Successful URL **import** task | yt-dlp extractor id lowercased (e.g. `youtube`, `rutube`, `tiktok`) |
 | Successful meeting **capture** task | capture connector id (e.g. `jitsi`, `telemost`, `zoom`, `meet`) |
 

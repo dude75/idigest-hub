@@ -812,6 +812,74 @@ a.brand:hover,
   cursor: not-allowed;
   pointer-events: none;
 }
+.ingest-studio-split-icon-hit {
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+.ingest-studio-split-icon-hit--disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.ingest-studio-split-icon-hit__side {
+  display: flex;
+  flex: 1 1 50%;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0.65rem 0.4rem;
+  cursor: pointer;
+  outline: none;
+  transition: background 0.15s;
+}
+.ingest-studio-split-icon-hit__side:hover {
+  background: color-mix(in oklch, var(--muted-foreground) 8%, var(--card));
+}
+.ingest-studio-split-icon-hit__side:focus-visible {
+  background: color-mix(in oklch, var(--muted-foreground) 8%, var(--card));
+  outline: 2px solid color-mix(in oklch, var(--hub-accent) 35%, transparent);
+  outline-offset: -2px;
+}
+.ingest-studio-split-icon-hit__side--disabled {
+  cursor: not-allowed;
+}
+.ingest-studio-split-icon-hit__divider {
+  flex: 0 0 1px;
+  align-self: stretch;
+  background: color-mix(in oklch, var(--hub-accent) 12%, var(--line));
+}
+.ingest-studio-split-icon-hit__icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  color: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
+}
+.ingest-studio-split-icon-hit__label {
+  max-width: 100%;
+  padding: 0 0.15rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--muted-foreground);
+  text-align: center;
+  text-wrap: balance;
+}
+.ingest-studio-mic-foot-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  width: 100%;
+}
+.ingest-studio-mic-foot-actions .ingest-studio-foot-action {
+  min-width: 0;
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+}
+.ingest-studio-mic-foot-actions .ingest-studio-foot-action svg {
+  flex-shrink: 0;
+}
 .ingest-studio-card-foot {
   display: flex;
   flex-direction: column;
@@ -861,6 +929,14 @@ a.brand:hover,
 }
 .ingest-studio-link-zone:hover:not(.ingest-studio-link-zone-invalid):not(.ingest-studio-link-zone-focus) {
   background: color-mix(in oklch, var(--muted-foreground) 8%, var(--card));
+}
+.ingest-studio-split-icon-hit.ingest-studio-link-zone {
+  flex-direction: row;
+}
+.ingest-studio-split-icon-hit.ingest-studio-link-zone:hover:not(.ingest-studio-link-zone-invalid):not(
+    .ingest-studio-link-zone-focus
+  ) {
+  background: var(--card);
 }
 .ingest-studio-link-zone-focus {
   background: color-mix(in oklch, var(--muted-foreground) 6%, var(--card));

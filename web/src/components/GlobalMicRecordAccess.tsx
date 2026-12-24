@@ -1,11 +1,12 @@
 import { useLayoutEffect, useState } from 'react'
-import { MicIcon } from 'lucide-react'
+import { MicIcon, MonitorUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useMeTelegram } from '../context/meTelegram'
 import { PROFILE_TELEGRAM_SECTION_ID } from '../shell/constants'
 import { shellShowsTelegramPrompt } from '../shell/telegramPrompt'
+import { MeetingCaptureRecordModal } from './MeetingCaptureRecordModal'
 import { MicrophoneRecordModal } from './MicrophoneRecordModal'
 import { AppHoverHint } from './app/AppHoverHint'
 import { TelegramIcon } from './TelegramIcon'
@@ -21,6 +22,7 @@ export function GlobalMicRecordAccess() {
   const { status } = useMeTelegram()
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
+  const [meetingOpen, setMeetingOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const showMicButton = Boolean(me?.org) && (me?.user.shell_show_mic ?? true)
   const showTelegramLink = shellShowsTelegramPrompt(me, status)
@@ -52,13 +54,16 @@ export function GlobalMicRecordAccess() {
     }
   }, [showShellActions])
 
-  async function uploadFromMic(file: File) {
+  async function uploadFromMic(file: File, opts?: { tabCapture?: boolean }) {
     setBusy(true)
     try {
       await uploadMicrophoneRecording(
         file,
         nav,
-        { clearExtraTags: () => saveIngestExtraTags('mic', []) },
+        {
+          clearExtraTags: () => saveIngestExtraTags('mic', []),
+          tabCapture: opts?.tabCapture,
+        },
         me,
         loadIngestExtraTags('mic'),
       )
@@ -78,19 +83,34 @@ export function GlobalMicRecordAccess() {
       <div className="shell-global-mic">
         <div className="shell-global-mic-stack">
           {showMicButton ? (
-            <AppHoverHint content={t('library.recordMic')}>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="shrink-0 bg-card text-emerald-600/80 shadow-xs hover:text-emerald-700"
-                disabled={busy}
-                aria-label={t('library.recordMic')}
-                onClick={() => setOpen(true)}
-              >
-                <MicIcon className="size-4" aria-hidden="true" />
-              </Button>
-            </AppHoverHint>
+            <>
+              <AppHoverHint content={t('library.recordMic')}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0 bg-card text-emerald-600/80 shadow-xs hover:text-emerald-700"
+                  disabled={busy}
+                  aria-label={t('library.recordMic')}
+                  onClick={() => setOpen(true)}
+                >
+                  <MicIcon className="size-4" aria-hidden="true" />
+                </Button>
+              </AppHoverHint>
+              <AppHoverHint content={t('library.recordMeeting')}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0 bg-card text-sky-600/85 shadow-xs hover:text-sky-700"
+                  disabled={busy}
+                  aria-label={t('library.recordMeeting')}
+                  onClick={() => setMeetingOpen(true)}
+                >
+                  <MonitorUp className="size-4" aria-hidden="true" />
+                </Button>
+              </AppHoverHint>
+            </>
           ) : null}
           {showTelegramLink ? (
             <AppHoverHint content={t('shell.telegramLinkHint')}>
@@ -117,6 +137,16 @@ export function GlobalMicRecordAccess() {
           onSave={(file) => {
             setOpen(false)
             void uploadFromMic(file)
+          }}
+        />
+      ) : null}
+      {meetingOpen && showMicButton ? (
+        <MeetingCaptureRecordModal
+          busy={busy}
+          onClose={() => setMeetingOpen(false)}
+          onSave={(file) => {
+            setMeetingOpen(false)
+            void uploadFromMic(file, { tabCapture: true })
           }}
         />
       ) : null}

@@ -39,6 +39,22 @@ describe('uploadMicrophoneRecording', () => {
     expect(navigate).toHaveBeenCalledWith('/app/library/audio')
   })
 
+  it('marks tab capture uploads for server tagging', async () => {
+    endPipelineRun()
+    let captured: FormData | null = null
+    mockUpload.mockImplementation((_path: string, body: FormData) => {
+      captured = body
+      return Promise.resolve({ id: 'audio-tab', filename: 'rec.webm' } as never)
+    })
+
+    const file = new File(['x'], 'rec.webm', { type: 'audio/webm' })
+    await uploadMicrophoneRecording(file, navigate, { tabCapture: true })
+
+    expect(captured).not.toBeNull()
+    expect(captured!.get('from_tab_capture')).toBe('true')
+    expect(captured!.get('ingest_source')).toBe('tab-rec')
+  })
+
   it('starts transcribe task when pipeline requests it', async () => {
     savePipeline({ transcribe: true, skillIds: [] })
     mockUpload.mockResolvedValue({ id: 'audio-2', filename: 'rec.webm' } as never)

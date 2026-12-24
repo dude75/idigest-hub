@@ -109,6 +109,7 @@ POST /shares
 | -------- | --- |
 | Upload файла (`POST /audios`, MCP upload) | `upload` |
 | Микрофон (`from_microphone=true`) | `mic` |
+| Захват вкладки/окна (`from_tab_capture=true`) | `tab-rec` |
 | Успешная задача **import** по URL | id extractor yt-dlp в нижнем регистре (`youtube`, `rutube`, `tiktok`, …) |
 | Успешная **capture** встречи | id connector capture (`jitsi`, `telemost`, `zoom`, `meet`, …) |
 
